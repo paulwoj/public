@@ -1,0 +1,105 @@
+<html>
+<!--                           -->
+<!-- @Paul Woj favorite gauges -->
+<!--                           -->
+
+<!--                                                                            -->
+<div style="width:480">
+<!--                                                                            -->
+<!--                                                                            -->
+
+<h4>Iron River at Caspian, MI - USGS-04060500</h4>
+<img id="usgs04060500" style="max-width:100%;">
+
+<h4>Brule River at US Highway 2 Near Florence, WI - USGS-04060993</h4>
+<img id="usgs04060993" style="max-width:100%;">
+
+<h4>Middle Br. Ontonagon River Near Paulding, MI - USGS-04033000</h4>
+<img id="usgs04033000" style="max-width:100%;">
+
+<h4>Sturgeon River Near Sidnaw, MI - USGS-04040500</h4>
+<img id="usgs04040500" style="max-width:100%;">
+
+<h4>Falls River Near L'anse, MI - USGS-04043097</h4>
+<img id="usgs04043097" style="max-width:100%;">
+
+<h4>Grand River at Portland, MI - USGS-04114000</h4>
+<img id="usgs04114000" style="max-width:100%;">
+
+<h4>Clinton River at Auburn Hills, MI - USGS-04161000</h4>
+<img id="usgs04161000" style="max-width:100%;">
+
+<!--                                                                            -->
+<!--                                                                            -->
+</div>
+<!--                                                                            -->
+
+
+
+<script>
+async function loadUSGSGraph(site) {
+    const base = "https://api.waterdata.usgs.gov/ogcapi/v1";
+
+    const metadataURL =
+        base + "/collections/time-series-metadata/items" +
+        "?f=json" +
+        "&monitoring_location_id=USGS-" + site +
+        "&parameter_code=00060" +
+        "&limit=100";
+
+    const img = document.getElementById("usgs" + site);
+
+    try {
+        const response = await fetch(metadataURL);
+        if (!response.ok) throw new Error("HTTP " + response.status);
+
+        const data = await response.json();
+
+        const series = data.features
+            .filter(f =>
+                f.properties.computation_period_identifier === "Points" &&
+                f.properties.computation_identifier === "Instantaneous")
+            .sort((a, b) =>
+                new Date(b.properties.end) - new Date(a.properties.end))[0];
+
+        if (!series) throw new Error("No instantaneous discharge series");
+
+        const id = series.properties.id;
+
+        const graphURL =
+            base + "/collections/edr/continuous/locations/USGS-" + site +
+            "?f=svg" +
+            "&limit=50000" +
+            "&time_series_id=" + id +
+            "&time=P21D";
+
+        img.src = graphURL;
+        img.alt = "28-day discharge graph for USGS station " + site;
+        img.onerror = () => {
+            img.alt = "Unable to load USGS graph for " + site;
+        };
+
+    } catch (error) {
+        img.alt = "Unable to load USGS graph for " + site;
+        console.error("USGS " + site + ":", error);
+    }
+}
+
+[
+    "04114000",
+    "04043097",
+    "04060500",
+    "04033000",
+    "04060993",
+    "04161000",
+    "04040500"
+].forEach(loadUSGSGraph);
+</script>
+
+
+
+
+
+
+
+</html>
