@@ -34,6 +34,43 @@ td img {
 <img src="https://www.spc.noaa.gov/products/activity_loop.gif">
 </td>
 
+<td rowspan=4 width=300 style="vertical-align:top !important; padding:0">
+<!--
+<img src="https://api.waterdata.usgs.gov/ogcapi/v1/collections/edr/continuous/locations/USGS-04114000?f=svg&limit=50000&time_series_id=ef7c0499b3a241b798c16de60abd1fe2&time=P31D">
+<br>
+    TOP TEST
+<img src="https://api.waterdata.usgs.gov/ogcapi/v1/collections/edr/continuous/locations/USGS-04060500?f=svg&limit=50000&time_series_id=a3c77028a6ee472db0bbbbd9ca559b6f&time=P31D">
+-->
+
+<!--                                                                            -->
+<div style="width:300">
+<!--                                                                            -->
+<!--                                                                            -->
+
+<h4>Iron River at Caspian, MI - USGS-04060500</h4>
+<img id="usgs04060500" style="max-width:100%;">
+
+<h4>Brule River at US Highway 2 Near Florence, WI - USGS-04060993</h4>
+<img id="usgs04060993" style="max-width:100%;">
+
+<h4>Middle Br. Ontonagon River Near Paulding, MI - USGS-04033000</h4>
+<img id="usgs04033000" style="max-width:100%;">
+
+<h4>Falls River Near L'anse, MI - USGS-04043097</h4>
+<img id="usgs04043097" style="max-width:100%;">
+
+<h4>Grand River at Portland, MI - USGS-04114000</h4>
+<img id="usgs04114000" style="max-width:100%;">
+
+<h4>Clinton River at Auburn Hills, MI - USGS-04161000</h4>
+<img id="usgs04161000" style="max-width:100%;">
+
+<!--                                                                            -->
+<!--                                                                            -->
+</div>
+<!--                                                                            -->
+</td>
+
 </tr>
 <!-- --------------------------------------------------------------------------------------------- -->
 <!-- --------------------------------------------------------------------------------------------- -->
@@ -117,3 +154,68 @@ USGS MI WATER
 WAWA
 </a>
 <BR>
+
+
+
+
+<script>
+async function loadUSGSGraph(site) {
+    const base = "https://api.waterdata.usgs.gov/ogcapi/v1";
+
+    const metadataURL =
+        base + "/collections/time-series-metadata/items" +
+        "?f=json" +
+        "&monitoring_location_id=USGS-" + site +
+        "&parameter_code=00060" +
+        "&limit=100";
+
+    const img = document.getElementById("usgs" + site);
+
+    try {
+        const response = await fetch(metadataURL);
+        if (!response.ok) throw new Error("HTTP " + response.status);
+
+        const data = await response.json();
+
+        const series = data.features
+            .filter(f =>
+                f.properties.computation_period_identifier === "Points" &&
+                f.properties.computation_identifier === "Instantaneous")
+            .sort((a, b) =>
+                new Date(b.properties.end) - new Date(a.properties.end))[0];
+
+        if (!series) throw new Error("No instantaneous discharge series");
+
+        const id = series.properties.id;
+
+        const graphURL =
+            base + "/collections/edr/continuous/locations/USGS-" + site +
+            "?f=svg" +
+            "&limit=50000" +
+            "&time_series_id=" + id +
+            "&time=P21D";
+
+        img.src = graphURL;
+        img.alt = "28-day discharge graph for USGS station " + site;
+        img.onerror = () => {
+            img.alt = "Unable to load USGS graph for " + site;
+        };
+
+    } catch (error) {
+        img.alt = "Unable to load USGS graph for " + site;
+        console.error("USGS " + site + ":", error);
+    }
+}
+
+[
+    "04114000",
+    "04043097",
+    "04060500",
+    "04033000",
+    "04060993",
+    "04161000"
+].forEach(loadUSGSGraph);
+</script>
+
+
+</html>
